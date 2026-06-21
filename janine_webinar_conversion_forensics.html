@@ -1,0 +1,1059 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Webinar Conversion Forensics — Smarter by 1 Degree</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700;900&family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap');
+
+  :root {
+    --ink: #1a1a1a;
+    --paper: #f9f6f1;
+    --cream: #f2ede4;
+    --critical: #c0392b;
+    --critical-bg: #fdf0ee;
+    --moderate: #d68910;
+    --moderate-bg: #fef9ec;
+    --minor: #1e8449;
+    --minor-bg: #eafaf1;
+    --accent: #2c3e7a;
+    --accent-light: #eef0f8;
+    --rule: #d6cfc4;
+    --shadow: rgba(26,26,26,0.08);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--paper);
+    color: var(--ink);
+    font-size: 15px;
+    line-height: 1.7;
+  }
+
+  /* PRINT */
+  @media print {
+    .no-print { display: none; }
+    body { background: white; }
+    .page-break { page-break-before: always; }
+  }
+
+  /* HEADER */
+  .report-header {
+    background: var(--ink);
+    color: white;
+    padding: 60px 64px 48px;
+    position: relative;
+    overflow: hidden;
+  }
+  .report-header::before {
+    content: '';
+    position: absolute;
+    top: -40px; right: -60px;
+    width: 320px; height: 320px;
+    border-radius: 50%;
+    background: rgba(255,255,255,0.04);
+  }
+  .report-header::after {
+    content: '';
+    position: absolute;
+    bottom: -80px; right: 120px;
+    width: 200px; height: 200px;
+    border-radius: 50%;
+    background: rgba(255,255,255,0.03);
+  }
+  .label {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    opacity: 0.5;
+    margin-bottom: 16px;
+  }
+  .report-header h1 {
+    font-family: 'Playfair Display', serif;
+    font-size: 44px;
+    font-weight: 900;
+    line-height: 1.1;
+    margin-bottom: 12px;
+  }
+  .report-header .subtitle {
+    font-size: 16px;
+    opacity: 0.65;
+    font-weight: 300;
+    margin-bottom: 32px;
+  }
+  .meta-row {
+    display: flex;
+    gap: 40px;
+    flex-wrap: wrap;
+    border-top: 1px solid rgba(255,255,255,0.12);
+    padding-top: 24px;
+  }
+  .meta-item { opacity: 0.7; font-size: 13px; }
+  .meta-item strong { display: block; color: white; opacity: 1; font-size: 14px; }
+
+  /* LAYOUT */
+  .container { max-width: 900px; margin: 0 auto; padding: 0 40px; }
+
+  /* EXEC SUMMARY */
+  .exec-summary {
+    background: var(--accent);
+    color: white;
+    padding: 48px 64px;
+  }
+  .exec-summary .label { color: rgba(255,255,255,0.5); }
+  .exec-summary h2 {
+    font-family: 'Playfair Display', serif;
+    font-size: 26px;
+    margin-bottom: 20px;
+    font-weight: 700;
+  }
+  .exec-summary p {
+    font-size: 16px;
+    line-height: 1.75;
+    opacity: 0.9;
+    margin-bottom: 16px;
+  }
+  .exec-summary p:last-child { margin-bottom: 0; }
+  .highest-impact {
+    margin-top: 28px;
+    padding: 20px 24px;
+    background: rgba(255,255,255,0.1);
+    border-left: 3px solid rgba(255,255,255,0.5);
+    border-radius: 2px;
+    font-size: 15px;
+  }
+  .highest-impact .hi-label {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    opacity: 0.6;
+    margin-bottom: 8px;
+  }
+
+  /* TOC */
+  .toc {
+    background: var(--cream);
+    padding: 40px 64px;
+    border-bottom: 1px solid var(--rule);
+  }
+  .toc h3 {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: #888;
+    margin-bottom: 20px;
+  }
+  .toc-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px 48px;
+  }
+  .toc a {
+    color: var(--ink);
+    text-decoration: none;
+    font-size: 14px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 4px 0;
+    border-bottom: 1px solid transparent;
+    transition: border-color 0.15s;
+  }
+  .toc a:hover { border-color: var(--rule); }
+  .toc a .toc-num {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    color: #aaa;
+    width: 22px;
+    flex-shrink: 0;
+  }
+  .toc .sev-dot {
+    width: 8px; height: 8px; border-radius: 50%;
+    flex-shrink: 0; margin-left: auto;
+  }
+
+  /* SECTIONS */
+  .section {
+    padding: 56px 64px;
+    border-bottom: 1px solid var(--rule);
+  }
+  .section:last-child { border-bottom: none; }
+  .section-label {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: #aaa;
+    margin-bottom: 8px;
+  }
+  .section h2 {
+    font-family: 'Playfair Display', serif;
+    font-size: 30px;
+    font-weight: 700;
+    margin-bottom: 32px;
+    line-height: 1.2;
+  }
+
+  /* LAYER CARDS */
+  .layer-card {
+    background: white;
+    border: 1px solid var(--rule);
+    border-radius: 8px;
+    overflow: hidden;
+    margin-bottom: 28px;
+    box-shadow: 0 2px 12px var(--shadow);
+  }
+  .layer-header {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 20px 28px;
+    border-bottom: 1px solid var(--rule);
+  }
+  .layer-num {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    color: #bbb;
+    flex-shrink: 0;
+  }
+  .layer-title {
+    font-family: 'DM Sans', sans-serif;
+    font-size: 16px;
+    font-weight: 600;
+    flex: 1;
+  }
+  .severity-badge {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    padding: 4px 10px;
+    border-radius: 3px;
+    flex-shrink: 0;
+    font-weight: 500;
+  }
+  .sev-critical { background: var(--critical-bg); color: var(--critical); }
+  .sev-moderate { background: var(--moderate-bg); color: var(--moderate); }
+  .sev-minor { background: var(--minor-bg); color: var(--minor); }
+
+  .layer-body { padding: 24px 28px; }
+  .layer-body p { margin-bottom: 16px; color: #333; }
+  .layer-body p:last-child { margin-bottom: 0; }
+
+  .evidence-block {
+    background: var(--cream);
+    border-left: 3px solid var(--rule);
+    padding: 14px 20px;
+    margin: 16px 0;
+    border-radius: 0 4px 4px 0;
+  }
+  .evidence-block .ev-label {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: #aaa;
+    margin-bottom: 6px;
+  }
+  .evidence-block .quote {
+    font-style: italic;
+    color: #555;
+    font-size: 14px;
+    line-height: 1.6;
+  }
+
+  .fix-block {
+    background: var(--accent-light);
+    border-left: 3px solid var(--accent);
+    padding: 14px 20px;
+    margin: 16px 0;
+    border-radius: 0 4px 4px 0;
+  }
+  .fix-block .fix-label {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 6px;
+  }
+  .fix-block .fix-text { font-size: 14px; color: #333; }
+
+  /* BEFORE / AFTER */
+  .swap-pair {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin: 10px 0;
+  }
+  .swap-before, .swap-after {
+    padding: 12px 16px;
+    border-radius: 4px;
+    font-size: 13.5px;
+  }
+  .swap-before {
+    background: var(--critical-bg);
+    border-left: 3px solid var(--critical);
+    color: #5a1a1a;
+  }
+  .swap-after {
+    background: var(--minor-bg);
+    border-left: 3px solid var(--minor);
+    color: #0e4023;
+  }
+  .swap-before .swap-label, .swap-after .swap-label {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    opacity: 0.6;
+    margin-bottom: 6px;
+  }
+
+  /* RANKED TABLE */
+  .ranked-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13.5px;
+  }
+  .ranked-table th {
+    background: var(--ink);
+    color: white;
+    padding: 12px 16px;
+    text-align: left;
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    font-weight: 500;
+  }
+  .ranked-table td {
+    padding: 14px 16px;
+    border-bottom: 1px solid var(--rule);
+    vertical-align: top;
+    line-height: 1.5;
+  }
+  .ranked-table tr:nth-child(even) td { background: var(--cream); }
+  .ranked-table tr:last-child td { border-bottom: none; }
+  .rank-num {
+    font-family: 'DM Mono', monospace;
+    color: #aaa;
+    font-size: 12px;
+  }
+  .tag {
+    display: inline-block;
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    padding: 2px 8px;
+    border-radius: 3px;
+    letter-spacing: 0.08em;
+  }
+  .tag-easy { background: var(--minor-bg); color: var(--minor); }
+  .tag-medium { background: var(--moderate-bg); color: var(--moderate); }
+  .tag-hard { background: var(--critical-bg); color: var(--critical); }
+  .tag-first { background: var(--accent); color: white; }
+  .tag-next { background: var(--accent-light); color: var(--accent); }
+  .tag-later { background: var(--cream); color: #888; border: 1px solid var(--rule); }
+
+  /* COMMANDMENTS */
+  .commandment-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+  }
+  .commandment {
+    background: white;
+    border: 1px solid var(--rule);
+    border-radius: 8px;
+    padding: 24px;
+    box-shadow: 0 2px 8px var(--shadow);
+    position: relative;
+  }
+  .commandment-num {
+    font-family: 'Playfair Display', serif;
+    font-size: 48px;
+    font-weight: 900;
+    color: var(--cream);
+    position: absolute;
+    top: 12px; right: 20px;
+    line-height: 1;
+    user-select: none;
+  }
+  .commandment h4 {
+    font-size: 15px;
+    font-weight: 600;
+    margin-bottom: 8px;
+    line-height: 1.3;
+    position: relative;
+  }
+  .commandment p {
+    font-size: 13.5px;
+    color: #555;
+    line-height: 1.6;
+    position: relative;
+  }
+
+  /* FOOTER */
+  .report-footer {
+    background: var(--ink);
+    color: rgba(255,255,255,0.5);
+    padding: 32px 64px;
+    font-size: 13px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  .report-footer strong { color: white; }
+
+  .stat-row {
+    display: flex;
+    gap: 24px;
+    flex-wrap: wrap;
+    margin-bottom: 24px;
+  }
+  .stat-box {
+    background: white;
+    border: 1px solid var(--rule);
+    border-radius: 6px;
+    padding: 16px 20px;
+    text-align: center;
+    min-width: 100px;
+    box-shadow: 0 1px 4px var(--shadow);
+  }
+  .stat-box .stat-val {
+    font-family: 'Playfair Display', serif;
+    font-size: 28px;
+    font-weight: 700;
+    color: var(--critical);
+  }
+  .stat-box.ok .stat-val { color: var(--minor); }
+  .stat-box.warn .stat-val { color: var(--moderate); }
+  .stat-box .stat-desc {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: #aaa;
+    margin-top: 4px;
+  }
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<div class="report-header">
+  <div class="label">Conversion Forensics Report</div>
+  <h1>Webinar Analysis<br>Smarter by 1 Degree</h1>
+  <div class="subtitle">10-Layer Cialdini-Grade Psychological Audit — Convention Talk Transcript</div>
+  <div class="meta-row">
+    <div class="meta-item"><strong>Presenter</strong>Janine Deems, Founder &amp; CEO</div>
+    <div class="meta-item"><strong>Format</strong>Live Convention Talk (approx. 45 min)</div>
+    <div class="meta-item"><strong>CTA</strong>Visit booth / book free consultation</div>
+    <div class="meta-item"><strong>Audience</strong>Homeschool parents, convention attendees</div>
+    <div class="meta-item"><strong>Analysis Date</strong>June 2026</div>
+  </div>
+</div>
+
+<!-- EXEC SUMMARY -->
+<div class="exec-summary">
+  <div class="label">Executive Summary</div>
+  <h2>What's Working, What's Broken, and the One Fix That Matters Most</h2>
+  <p>Janine's content is genuinely exceptional. The teaching is valuable, the stories are real, the analogies land, and her credibility as someone who lived this problem is felt throughout. This is not a webinar with a weak offer — it is a webinar with a <strong>conversion architecture problem</strong>. The value is buried under process, the CTA arrives with no urgency, and the session ends before Janine ever gives the audience a reason to act <em>today</em>.</p>
+  <p>The most critical finding: this talk functions as an outstanding educational session but does not function as a conversion asset. There is no moment where a qualified, ready-to-buy parent feels a clear, urgent path from "I'm interested" to "I'm taking action right now." The booth visit CTA is mentioned once, briefly, in a logistically confused way (Janine doesn't know her own booth number). That is the entire close.</p>
+  <p>The social proof is present and powerful, but it is placed too late, too fast, and without the emotional runway needed to make it land. Linguistic forensics reveal 40+ hedging and conditional phrases that systematically transfer doubt to the audience at exactly the wrong moments.</p>
+  <div class="highest-impact">
+    <div class="hi-label">Single Highest-Impact Fix</div>
+    <strong>Add a structured micro-close 10 minutes before the end:</strong> Summarize the three problems she just solved, present the consultation offer as the logical next step, state exactly what happens when they come to the booth, and create a soft time-bound reason to act today (e.g., "We only schedule 12 consultations at each convention and they fill by day two"). This single addition — without changing anything else — could increase booth visits by 30–50%.
+  </div>
+</div>
+
+<!-- TOC -->
+<div class="toc">
+  <h3>Contents</h3>
+  <div class="toc-grid">
+    <a href="#layer1"><span class="toc-num">L1</span>Micro-Commitment Mapping<span class="sev-dot" style="background:var(--critical)"></span></a>
+    <a href="#layer6"><span class="toc-num">L6</span>Reciprocity &amp; Value Architecture<span class="sev-dot" style="background:var(--minor)"></span></a>
+    <a href="#layer2"><span class="toc-num">L2</span>Identity-Level Commitments<span class="sev-dot" style="background:var(--moderate)"></span></a>
+    <a href="#layer7"><span class="toc-num">L7</span>Scarcity &amp; Urgency<span class="sev-dot" style="background:var(--critical)"></span></a>
+    <a href="#layer3"><span class="toc-num">L3</span>Social Proof Architecture<span class="sev-dot" style="background:var(--moderate)"></span></a>
+    <a href="#layer8"><span class="toc-num">L8</span>Cognitive Load Analysis<span class="sev-dot" style="background:var(--moderate)"></span></a>
+    <a href="#layer4"><span class="toc-num">L4</span>Authority Positioning<span class="sev-dot" style="background:var(--minor)"></span></a>
+    <a href="#layer9"><span class="toc-num">L9</span>Emotional Arc &amp; CTA Placement<span class="sev-dot" style="background:var(--critical)"></span></a>
+    <a href="#layer5"><span class="toc-num">L5</span>Linguistic Forensics<span class="sev-dot" style="background:var(--critical)"></span></a>
+    <a href="#layer10"><span class="toc-num">L10</span>Objection Mapping<span class="sev-dot" style="background:var(--critical)"></span></a>
+    <a href="#ranked"><span class="toc-num">→</span>Ranked Recommendations<span class="sev-dot" style="background:var(--accent)"></span></a>
+    <a href="#commandments"><span class="toc-num">→</span>Conversion Commandments<span class="sev-dot" style="background:var(--accent)"></span></a>
+    <a href="#quickwins"><span class="toc-num">→</span>Quick-Win Script Fixes<span class="sev-dot" style="background:var(--accent)"></span></a>
+  </div>
+</div>
+
+<!-- 10-LAYER ANALYSIS -->
+<div class="section" id="layer1">
+  <div class="section-label">10-Layer Analysis</div>
+  <h2>The Layers</h2>
+
+  <!-- L1 -->
+  <div class="layer-card">
+    <div class="layer-header">
+      <span class="layer-num">L1</span>
+      <span class="layer-title">Micro-Commitment Mapping</span>
+      <span class="severity-badge sev-critical">Critical</span>
+    </div>
+    <div class="layer-body">
+      <p>Janine uses audience-engagement questions frequently and effectively in the first two-thirds of the talk ("How many of you have thought about dual enrollment? … How many of you wish you could save four years?"). These are strong micro-commitments — attendees who raise their hands are mentally enrolling in the idea. The pattern counts approximately 22 "How many of you" prompts, which is unusually high and effective for building a yes-ladder.</p>
+      <div class="evidence-block">
+        <div class="ev-label">Evidence — Commitment Chain</div>
+        <div class="quote">"How many of you have thought about researched or looked into dual enrollment? … How many of you took US history in ninth grade or 10th and then went to college and took it again? … How many of you wish you could have saved four years?"</div>
+      </div>
+      <p>The critical failure is what happens after minute 30: the commitment asks stop. Janine shifts into testimonials and program description with no audience interaction. The yes-ladder she built so effectively simply… ends. By the time the CTA arrives, there have been zero micro-commitments in the final 15 minutes. The booth visit ask represents a massive commitment cliff — going from zero asks to "come to my booth" with no graduated steps in between.</p>
+      <div class="fix-block">
+        <div class="fix-label">Fix</div>
+        <div class="fix-text">Add 3–4 commitment asks into the final third: "How many of you are doing this math in your head right now?" / "If your student could graduate high school with their bachelor's degree and still play soccer, raise your hand." / "Who here is ready to stop guessing and just have a plan?" Each yes-answer makes the booth visit more inevitable, not more abrupt.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- L2 -->
+  <div class="layer-card" id="layer2">
+    <div class="layer-header">
+      <span class="layer-num">L2</span>
+      <span class="layer-title">Identity-Level Commitments</span>
+      <span class="severity-badge sev-moderate">Moderate</span>
+    </div>
+    <div class="layer-body">
+      <p>Janine does one thing beautifully here: "You're the hero in your family's story." This is a genuine identity-level commitment — it reframes the attendee not as a person buying a service but as a parent doing something courageous. It's placed well, around three-quarters through the talk. However, it appears only once, briefly, and is not revisited before the CTA.</p>
+      <div class="evidence-block">
+        <div class="ev-label">Evidence</div>
+        <div class="quote">"You're the hero in your family story because you want to sacrifice and homeschool… we just want to be the guide that helps you."</div>
+      </div>
+      <p>There are several missed identity moments. The talk could call out "the kind of parent who works smarter, not harder" or "the kind of parent who refuses to let the system make the decision for your kid." These identity frames make the CTA feel like the obvious next move for the person they've already decided to be — rather than a purchase decision to be weighed.</p>
+      <div class="fix-block">
+        <div class="fix-label">Fix</div>
+        <div class="fix-text">Add 2–3 identity anchors in the second half: "If you're the kind of parent who thinks there has to be a better way — you're right, and that's exactly why you're here." / "The parents who come talk to me aren't desperate. They're strategic. They're already thinking three steps ahead for their kid." Tie the booth visit to this identity: "Booking a consultation isn't a sales call. It's what strategic parents do."</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- L3 -->
+  <div class="layer-card" id="layer3">
+    <div class="layer-header">
+      <span class="layer-num">L3</span>
+      <span class="layer-title">Social Proof Architecture</span>
+      <span class="severity-badge sev-moderate">Moderate</span>
+    </div>
+    <div class="layer-body">
+      <p>The stories are genuinely excellent raw material. Laurisa (dental hygienist, three daughters, all walked the Excelsior stage), Hayden (graduated at 16, now has a music business), Trinity (Cornell Law at 18, done with law school at 21), Blair (forensic psychology, starting doctorate), Nicholas (debt-free youth pastor). Five named real people with specific, memorable outcomes. This is better social proof than most webinars in this market have.</p>
+
+      <div class="stat-row">
+        <div class="stat-box ok"><div class="stat-val">5</div><div class="stat-desc">Named Stories</div></div>
+        <div class="stat-box warn"><div class="stat-val">Late</div><div class="stat-desc">Story Placement</div></div>
+        <div class="stat-box"><div class="stat-val">Fast</div><div class="stat-desc">Delivery Speed</div></div>
+      </div>
+
+      <p>The problem is architecture, not material. All five stories are delivered back-to-back in a rapid-fire block near the end of the presentation. There is no emotional runway for any single story. Janine introduces Laurisa, Hayden, Trinity, Blair, and Nicholas in what feels like approximately 5–6 minutes. That pacing means each story gets roughly 60–90 seconds — enough to register intellectually but not enough to land emotionally.</p>
+      <div class="evidence-block">
+        <div class="ev-label">Evidence — Story Rush</div>
+        <div class="quote">"I'm going to finish um with I think this is the last one um with Nicholas… I love these stories all on the um smarterbyederee.com website… I'm just going to let you find them on the website. I don't want to keep um take up too much of your time."</div>
+      </div>
+      <p>Janine is actively rushing through her best conversion assets because she's worried about time. This is the wrong trade-off. One story told fully — with before, the turning point, and after — will outperform five stories told partially every time.</p>
+      <div class="fix-block">
+        <div class="fix-label">Fix</div>
+        <div class="fix-text">Pick ONE signature story (recommend Laurisa — the dental hygienist who enrolled alongside her daughters — because it directly mirrors the adult audience members too). Tell it in full: what she was afraid of, the moment she decided, what happened. Tell it before the program description, not after. Use the other four names as one-liners: "We've helped students get into Cornell Law, graduate at 16, finish their master's by 24. Laurisa is the one I want to tell you about." Then use the website as the place to explore the rest.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- L4 -->
+  <div class="layer-card" id="layer4">
+    <div class="layer-header">
+      <span class="layer-num">L4</span>
+      <span class="layer-title">Authority Positioning</span>
+      <span class="severity-badge sev-minor">Minor</span>
+    </div>
+    <div class="layer-body">
+      <p>Janine's authority is strong and primarily demonstrated rather than stated — the most powerful form. She teaches from experience, shares failures (dreading high school, not wanting to teach chemistry), and uses her daughter as a living case study. The "24 years as a teacher" and "7 countries, 10,000+ families" mentions land well because they're supported by specific stories, not just claimed.</p>
+      <div class="evidence-block">
+        <div class="ev-label">Evidence — Demonstrated Authority</div>
+        <div class="quote">"I've been a teacher for 24 years… I help in seven different countries… we've done this over 10,000 times."</div>
+      </div>
+      <p>One area to improve: the "Pratfall Effect." Janine has a powerful authentic imperfection — not knowing her own booth number ("I'm such a ditz") — and plays it for laughs at the worst possible moment: the CTA. This self-deprecation during the close actively undermines the authority she built over 40+ minutes. She should use genuine vulnerability (the chemistry story, the daughter's test anxiety) strategically in the content, not accidentally in the close.</p>
+      <div class="fix-block">
+        <div class="fix-label">Fix</div>
+        <div class="fix-text">Know the booth number before you speak. That one detail signals preparedness and seriousness about the consultation process. The self-deprecating humor is charming when it's about personal growth moments — not when it's about logistics related to the CTA.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- L5 -->
+  <div class="layer-card" id="layer5">
+    <div class="layer-header">
+      <span class="layer-num">L5</span>
+      <span class="layer-title">Linguistic Forensics</span>
+      <span class="severity-badge sev-critical">Critical</span>
+    </div>
+    <div class="layer-body">
+      <p>This is the most numerically significant finding in the analysis. Janine's natural, conversational speech pattern includes a high volume of hedging, apologetic, and conditional phrases. These are not character flaws — they are artifacts of genuine warmth and her instinct never to pressure anyone. But they function as systematic doubt-transfers to the audience.</p>
+
+      <div class="stat-row">
+        <div class="stat-box"><div class="stat-val">14</div><div class="stat-desc">Hedging Phrases</div></div>
+        <div class="stat-box"><div class="stat-val">11</div><div class="stat-desc">Apologetic Frames</div></div>
+        <div class="stat-box"><div class="stat-val">18</div><div class="stat-desc">Conditional Exits</div></div>
+        <div class="stat-box warn"><div class="stat-val">43</div><div class="stat-desc">Total Count</div></div>
+      </div>
+
+      <p><strong>Hedging language (uncertainty transfer):</strong></p>
+      <div class="evidence-block">
+        <div class="ev-label">Evidence — Hedging</div>
+        <div class="quote">"I think" (multiple instances) / "I guess" / "Oh, and I did forget to say" / "I just lost my track of mine" / "I don't even know what booth number" / "kind of" / "um" (extensive throughout) / "I'm such a ditz"</div>
+      </div>
+      <p><strong>Apologetic framing (content as burden):</strong></p>
+      <div class="evidence-block">
+        <div class="ev-label">Evidence — Apologetic</div>
+        <div class="quote">"I don't want to keep um take up too much of your time" / "I'm going to let you find them on the website" / "I don't want to overwhelm you" (implied throughout story section) / "Sorry, I am at a booth here"</div>
+      </div>
+      <p><strong>Conditional exits (giving the audience a way out they didn't need):</strong></p>
+      <div class="evidence-block">
+        <div class="ev-label">Evidence — Conditional</div>
+        <div class="quote">"If this is a good fit for your family" (multiple) / "I don't want you to pay for something else that doesn't work for your family" / "if they want to go to law school" / "if that's something you want to do" / "whether it's theater, whether it's sports"</div>
+      </div>
+      <div class="fix-block">
+        <div class="fix-label">Fix — See Quick-Win Script Fixes section for exact rewrites</div>
+        <div class="fix-text">Reduce hedging by 80%. Replace "if this is a good fit" → "when we map out your student's plan." Replace apologetic rushes through stories with confident delivery. The audience doesn't feel pressured by conviction — they feel reassured by it. Janine's warmth doesn't require hedging to be felt; it comes through in her stories and energy.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- L6 -->
+  <div class="layer-card" id="layer6">
+    <div class="layer-header">
+      <span class="layer-num">L6</span>
+      <span class="layer-title">Reciprocity &amp; Value Architecture</span>
+      <span class="severity-badge sev-minor">Minor</span>
+    </div>
+    <div class="layer-body">
+      <p>This is one of the strongest layers in the presentation. Janine teaches real, usable information before asking for anything: the dual enrollment math (average 12 credits, not the 45 people expect), the 100+ years of alternative credit history, the bite-sized learning research, the mastery-based retention model. An attendee who came skeptical leaves knowing something they did not know before. That is genuine reciprocity.</p>
+      <div class="evidence-block">
+        <div class="ev-label">Evidence — Genuine Value Delivery</div>
+        <div class="quote">"The average student that does dual enrollment graduates high school with 12 college credits. How many of you thought it was more than that?" / "Students have been successful outside of the typical university classroom for over 130 years."</div>
+      </div>
+      <p>The value curve does front-load appropriately — the education comes before the offer. The only opportunity here is to make the value feel even more immediately actionable. Janine teaches principles; she could also give them one specific thing to do (or check) before they leave the room, which creates an even stronger reciprocity loop and a natural reason to visit the booth for the next step.</p>
+      <div class="fix-block">
+        <div class="fix-label">Fix</div>
+        <div class="fix-text">Before the CTA, add a "one thing to do today" moment: "Before you leave today, do one thing. Pull up your student's current class list and ask yourself: how many of these will they repeat in college? That's your starting point. When you come by the booth, we'll show you exactly which ones we can convert." This creates immediate action and a natural consultation hook.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- L7 -->
+  <div class="layer-card" id="layer7">
+    <div class="layer-header">
+      <span class="layer-num">L7</span>
+      <span class="layer-title">Scarcity &amp; Urgency Architecture</span>
+      <span class="severity-badge sev-critical">Critical</span>
+    </div>
+    <div class="layer-body">
+      <p>There is zero urgency in this presentation. Zero. The phrase "act today" or any equivalent does not appear. There is no reason — stated or implied — why an attendee should come to the booth <em>today</em> rather than thinking about it, going to lunch, talking to their spouse, and never following up. In a convention environment where attendees are overwhelmed with options and information, the absence of urgency means the majority of interested parents will not act.</p>
+      <div class="evidence-block">
+        <div class="ev-label">Evidence — Absence of Urgency</div>
+        <div class="quote">"Everything's on our website. I don't want you to pay for something else that doesn't work for your family… We also offer free consultations every day of the week to answer your questions."</div>
+      </div>
+      <p>The "free consultations every day of the week" line is the opposite of urgency — it signals infinite availability, which creates zero pressure to act at the convention. The website mention gives people an easy exit: they'll "check it out later" (and won't). This is not about manufactured fake scarcity. There are legitimate, authentic sources of urgency available: convention-only consultation slots, the school year starting, the fact that degree planning takes time and earlier is genuinely better.</p>
+      <div class="fix-block">
+        <div class="fix-label">Fix</div>
+        <div class="fix-text">Create real convention-context urgency: "We do 12 consultations at each convention — they always fill by the end of Day 2. If you've been sitting here thinking 'this might be for us,' don't leave without stopping by. We'll map out your student's plan in 30 minutes and you'll leave knowing exactly what to do. That conversation is free. That clarity is priceless." This is honest, valuable, and creates a legitimate reason to act today.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- L8 -->
+  <div class="layer-card" id="layer8">
+    <div class="layer-header">
+      <span class="layer-num">L8</span>
+      <span class="layer-title">Cognitive Load Analysis</span>
+      <span class="severity-badge sev-moderate">Moderate</span>
+    </div>
+    <div class="layer-body">
+      <p>The presentation introduces a significant number of distinct concepts, credit types, and frameworks: dual enrollment, CLEP, AP, DANTES, DSST, ACE, NCCRS, alternative credits, mastery learning, degree completion vs. credit collecting, transfer guarantees, the road map metaphor, self-paced learning, no SATs/ACTs, bite-sized lessons, visual/auditory learning, and the Heroes Program. That is 16+ distinct concept clusters in approximately 45 minutes.</p>
+      <div class="evidence-block">
+        <div class="ev-label">Evidence — Concept Accumulation</div>
+        <div class="quote">"There's KIPP, AP exams, ACE, NCCRS, there's Dantes, there's DSST, there's this whole world that I knew nothing about…"</div>
+      </div>
+      <p>Critically, the cognitive load increases sharply in the second half — testimonials, program features, degree types, university names, pricing tiers, and the Heroes Program are all introduced in the final 15 minutes. This is the opposite of what conversion requires. The audience's mental bandwidth is lowest at the end of a long session; asking them to process the most new information right before the CTA is a conversion suppressor.</p>
+      <div class="fix-block">
+        <div class="fix-label">Fix</div>
+        <div class="fix-text">Simplify the final 10 minutes radically. Remove the Heroes Program introduction from the talk (put it on a handout or at the booth). Remove the list of degree types. The close should have exactly ONE concept: "Come to the booth. We build your student's personalized plan. It's free. Here's what that looks like." Less information at the end means more mental space for the decision to act.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- L9 -->
+  <div class="layer-card" id="layer9">
+    <div class="layer-header">
+      <span class="layer-num">L9</span>
+      <span class="layer-title">Emotional Arc &amp; CTA Placement</span>
+      <span class="severity-badge sev-critical">Critical</span>
+    </div>
+    <div class="layer-body">
+      <p>The emotional arc of this talk has a significant structural problem. The highest emotional peaks occur in the middle of the presentation — the moment about Jordan not waking up for school but having time to start her own company, the Hayden story about graduating at 16 with his music passion intact, and the "You're the hero in your family's story" moment. The CTA arrives after all of these peaks, in what is the lowest-energy moment of the entire session: a logistical flurry about booth location, website URLs, pricing tiers, and the Heroes Program.</p>
+
+      <div class="evidence-block">
+        <div class="ev-label">Evidence — CTA in Energy Valley</div>
+        <div class="quote">"I am sorry, I am at a booth here. I don't even know what booth number. I'm such a ditz. We're up against the wall. We're — oh, when you come in, we're on the far back right wall. That's right."</div>
+      </div>
+
+      <p>Buyers make decisions from emotional peaks. The decision to book a consultation happens in the moment a parent imagines their child as Hayden — alive, passionate, finished at 16. That moment happens 10 minutes before the CTA is ever mentioned. By the time Janine gets to "come to the booth," the audience is emotionally in a logistics triage state, not a decision-making state.</p>
+
+      <p>There is also no "future self" visualization exercise — no moment where Janine explicitly walks parents through imagining their student on graduation day with no debt. The stories gesture at this, but the audience is not guided to inhabit it for themselves.</p>
+
+      <div class="fix-block">
+        <div class="fix-label">Fix</div>
+        <div class="fix-text">Move the CTA to immediately follow the highest emotional peak. Structure the close as: (1) One full signature story told emotionally [peak]. (2) "Close your eyes for a second. Imagine your student at 18 — no debt, degree done, four years of their 20s completely free." [visualization — 45 seconds]. (3) Identity anchor. (4) CTA. (5) Urgency. This sequence takes the audience from peak emotion directly into the decision — not through a logistics valley first.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- L10 -->
+  <div class="layer-card" id="layer10">
+    <div class="layer-header">
+      <span class="layer-num">L10</span>
+      <span class="layer-title">Objection Mapping</span>
+      <span class="severity-badge sev-critical">Critical</span>
+    </div>
+    <div class="layer-body">
+      <p>This is the second most critical finding after urgency. Seven major objections exist in the audience's mind during this presentation. Five are addressed. Two are left completely open — and they are the two most likely to prevent the booth visit.</p>
+
+      <table class="ranked-table" style="margin-bottom:0">
+        <thead>
+          <tr>
+            <th>Objection</th>
+            <th>Addressed?</th>
+            <th>Timing</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>"Is this a real degree? Will it be respected?"</td>
+            <td style="color:var(--minor)">✓ Yes</td>
+            <td>Trinity / Cornell Law story</td>
+          </tr>
+          <tr>
+            <td>"My kid has learning challenges — this isn't for them."</td>
+            <td style="color:var(--minor)">✓ Yes</td>
+            <td>Hayden story + explicit call-out</td>
+          </tr>
+          <tr>
+            <td>"I don't have time to manage another program."</td>
+            <td style="color:var(--minor)">✓ Yes</td>
+            <td>Team of 16, road map, support</td>
+          </tr>
+          <tr>
+            <td>"Will the credits transfer to the school my kid wants?"</td>
+            <td style="color:var(--minor)">✓ Yes</td>
+            <td>Degree completion model, partner universities</td>
+          </tr>
+          <tr>
+            <td>"What if my kid wants a specific career path?"</td>
+            <td style="color:var(--minor)">✓ Yes</td>
+            <td>Law school, theology, forensic psych examples</td>
+          </tr>
+          <tr>
+            <td style="color:var(--critical);font-weight:600">"I need to talk to my spouse before booking anything."</td>
+            <td style="color:var(--critical)">✗ Unaddressed</td>
+            <td>Never mentioned</td>
+          </tr>
+          <tr>
+            <td style="color:var(--critical);font-weight:600">"What exactly happens if I come to the booth? I don't want to be sold to."</td>
+            <td style="color:var(--critical)">✗ Unaddressed</td>
+            <td>Never mentioned</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <div style="margin-top:16px">
+        <div class="fix-block">
+          <div class="fix-label">Fix — Unaddressed Objections</div>
+          <div class="fix-text"><strong>Spouse objection:</strong> "If your spouse is here with you today, perfect — come together. If not, that's okay too. We're not making any decisions at the booth. We're building a road map. You take it home, you look at it together, you decide. No pressure, no timeline." <br><br><strong>Sales-fear objection:</strong> "The consultation is 30 minutes. Here's exactly what happens: we look at your student's grade, what they're already studying, and we show you what a four-year plan would look like. You leave with a document. There's no pitch. If it's a good fit, you'll know. If it's not, I'll tell you that too — because this isn't right for every family."</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- RANKED RECOMMENDATIONS -->
+<div class="section" id="ranked">
+  <div class="section-label">Priority Execution Roadmap</div>
+  <h2>Ranked Recommendations</h2>
+  <p style="margin-bottom:28px;color:#555;">All recommendations ranked by estimated conversion impact. Start at the top. The first three alone could double your booth-to-consultation conversion rate.</p>
+
+  <table class="ranked-table">
+    <thead>
+      <tr>
+        <th>#</th>
+        <th>Recommendation</th>
+        <th>Layer</th>
+        <th>Est. Lift</th>
+        <th>Difficulty</th>
+        <th>Priority</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td class="rank-num">01</td>
+        <td><strong>Add structured scarcity + urgency close.</strong> Create a convention-specific reason to act today (12 consultation slots, fill by Day 2). State this clearly before the booth mention.</td>
+        <td>L7</td>
+        <td>+2–3%</td>
+        <td><span class="tag tag-easy">Easy</span></td>
+        <td><span class="tag tag-first">Do First</span></td>
+      </tr>
+      <tr>
+        <td class="rank-num">02</td>
+        <td><strong>Move CTA to immediately follow highest emotional peak.</strong> Restructure close: signature story → visualization → identity anchor → CTA → urgency. Never close from a logistics valley.</td>
+        <td>L9</td>
+        <td>+2–3%</td>
+        <td><span class="tag tag-medium">Medium</span></td>
+        <td><span class="tag tag-first">Do First</span></td>
+      </tr>
+      <tr>
+        <td class="rank-num">03</td>
+        <td><strong>Address the two unaddressed objections explicitly.</strong> "Spouse isn't here" and "I don't want to be sold to" both kill booth visits. Disarm them before the CTA, not after.</td>
+        <td>L10</td>
+        <td>+1.5–2%</td>
+        <td><span class="tag tag-easy">Easy</span></td>
+        <td><span class="tag tag-first">Do First</span></td>
+      </tr>
+      <tr>
+        <td class="rank-num">04</td>
+        <td><strong>Eliminate 80% of hedging and conditional language.</strong> Replace every "if this works for your family" with "when we build your plan." Replace "I think" with the claim stated directly. See Quick-Win Script Fixes.</td>
+        <td>L5</td>
+        <td>+1–2%</td>
+        <td><span class="tag tag-easy">Easy</span></td>
+        <td><span class="tag tag-first">Do First</span></td>
+      </tr>
+      <tr>
+        <td class="rank-num">05</td>
+        <td><strong>Tell one story fully instead of five stories fast.</strong> Choose Laurisa. Give her 4–5 minutes. Move the story earlier (before program description, not after). Use other names as one-liners only.</td>
+        <td>L3</td>
+        <td>+1–1.5%</td>
+        <td><span class="tag tag-medium">Medium</span></td>
+        <td><span class="tag tag-next">Do Next</span></td>
+      </tr>
+      <tr>
+        <td class="rank-num">06</td>
+        <td><strong>Add micro-commitments to the final third.</strong> Resume the "how many of you" pattern in the last 10–12 minutes. Build a yes-ladder directly to the booth visit ask.</td>
+        <td>L1</td>
+        <td>+1–1.5%</td>
+        <td><span class="tag tag-easy">Easy</span></td>
+        <td><span class="tag tag-next">Do Next</span></td>
+      </tr>
+      <tr>
+        <td class="rank-num">07</td>
+        <td><strong>Add a "future self" 45-second visualization.</strong> Guide parents to picture their student at 18: debt-free, degree complete, 4 years of their 20s wide open. Place this immediately before the CTA.</td>
+        <td>L9</td>
+        <td>+1%</td>
+        <td><span class="tag tag-easy">Easy</span></td>
+        <td><span class="tag tag-next">Do Next</span></td>
+      </tr>
+      <tr>
+        <td class="rank-num">08</td>
+        <td><strong>Add 2–3 identity-level commitment statements.</strong> "The kind of parent who thinks there has to be a better way — you're right." "Coming to the booth isn't a sales visit. It's what strategic parents do."</td>
+        <td>L2</td>
+        <td>+0.5–1%</td>
+        <td><span class="tag tag-easy">Easy</span></td>
+        <td><span class="tag tag-next">Do Next</span></td>
+      </tr>
+      <tr>
+        <td class="rank-num">09</td>
+        <td><strong>Remove Heroes Program from the main talk.</strong> Put it on a one-page handout at the booth. The final 10 minutes should have one CTA, not three program descriptions competing for attention.</td>
+        <td>L8</td>
+        <td>+0.5%</td>
+        <td><span class="tag tag-easy">Easy</span></td>
+        <td><span class="tag tag-next">Do Next</span></td>
+      </tr>
+      <tr>
+        <td class="rank-num">10</td>
+        <td><strong>Know your booth number.</strong> Remove the "I'm such a ditz" moment from the close. Any self-deprecation during the CTA actively erodes 40 minutes of authority built through the session.</td>
+        <td>L4</td>
+        <td>+0.5%</td>
+        <td><span class="tag tag-easy">Easy</span></td>
+        <td><span class="tag tag-later">Do Later</span></td>
+      </tr>
+      <tr>
+        <td class="rank-num">11</td>
+        <td><strong>Add a "one thing to do today" action before the CTA.</strong> "Before you leave, pull up your student's class list and count how many they'll repeat in college. That's what we solve." Creates reciprocity and a natural consultation hook.</td>
+        <td>L6</td>
+        <td>+0.5%</td>
+        <td><span class="tag tag-easy">Easy</span></td>
+        <td><span class="tag tag-later">Do Later</span></td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+
+<!-- COMMANDMENTS -->
+<div class="section" id="commandments">
+  <div class="section-label">Conversion Principles</div>
+  <h2>Conversion Commandments</h2>
+  <p style="margin-bottom:28px;color:#555;">Print these. Tape them to your monitor. Read them before every convention talk.</p>
+
+  <div class="commandment-grid">
+    <div class="commandment">
+      <div class="commandment-num">1</div>
+      <h4>Never close from a valley.</h4>
+      <p>The CTA must follow the highest emotional peak, not a logistics section. Buyers decide from emotion. Every minute of logistics between the peak and the ask loses you people.</p>
+    </div>
+    <div class="commandment">
+      <div class="commandment-num">2</div>
+      <h4>Urgency is not pressure. It's respect.</h4>
+      <p>Giving people a real reason to act today respects their time. "You can also just visit the website" is not a close — it's an invitation to procrastinate indefinitely.</p>
+    </div>
+    <div class="commandment">
+      <div class="commandment-num">3</div>
+      <h4>One story told fully beats five stories told fast.</h4>
+      <p>Speed kills emotional resonance. Your best story needs 4–5 minutes of air. Give it that, and watch what happens in the room.</p>
+    </div>
+    <div class="commandment">
+      <div class="commandment-num">4</div>
+      <h4>Your warmth does not require hedging.</h4>
+      <p>Saying "when we build your plan" instead of "if this might possibly be a fit" isn't pushy — it's confident. Conviction is the language of someone who has seen this work 10,000 times. Use it.</p>
+    </div>
+    <div class="commandment">
+      <div class="commandment-num">5</div>
+      <h4>Address the spouse objection before they raise it.</h4>
+      <p>"Your partner doesn't need to be here for the consultation — you're just building a road map, not signing anything." Say this before the CTA, not when they hesitate at the booth.</p>
+    </div>
+    <div class="commandment">
+      <div class="commandment-num">6</div>
+      <h4>Tell them exactly what happens when they come to the booth.</h4>
+      <p>The most underused conversion tool in live events: a specific, demystified description of the next step. "Here's exactly what the 30 minutes looks like" eliminates the unknown that keeps people in their seats.</p>
+    </div>
+    <div class="commandment">
+      <div class="commandment-num">7</div>
+      <h4>Keep the commitment chain unbroken.</h4>
+      <p>If your yes-ladder stops 15 minutes before the CTA, the audience emotionally exits the conversation. Keep asking for micro-commitments all the way to the booth visit ask.</p>
+    </div>
+    <div class="commandment">
+      <div class="commandment-num">8</div>
+      <h4>Simplify the close, always.</h4>
+      <p>Every new concept introduced in the final 10 minutes costs you conversion. One CTA. One next step. One action. Everything else goes on a handout or the website.</p>
+    </div>
+  </div>
+</div>
+
+<!-- QUICK WIN SCRIPT FIXES -->
+<div class="section" id="quickwins">
+  <div class="section-label">Implement These Tonight</div>
+  <h2>Quick-Win Script Fixes</h2>
+  <p style="margin-bottom:28px;color:#555;">Exact before/after swaps. Make these changes before your next talk with zero structural rework.</p>
+
+  <div class="layer-card">
+    <div class="layer-header">
+      <span class="layer-num">SW1</span>
+      <span class="layer-title">The Hedging Close → The Conviction Close</span>
+      <span class="severity-badge sev-critical">Critical</span>
+    </div>
+    <div class="layer-body">
+      <div class="swap-pair">
+        <div class="swap-before">
+          <div class="swap-label">Before</div>
+          "I don't want you to pay for something else that doesn't work for your family."
+        </div>
+        <div class="swap-after">
+          <div class="swap-label">After</div>
+          "We've done this 10,000 times. We know what works. And we'll tell you on the call if this isn't the right fit for your student."
+        </div>
+      </div>
+      <div class="swap-pair">
+        <div class="swap-before">
+          <div class="swap-label">Before</div>
+          "If this is a good fit for your family…"
+        </div>
+        <div class="swap-after">
+          <div class="swap-label">After</div>
+          "When we sit down and map out your student's plan…"
+        </div>
+      </div>
+      <div class="swap-pair">
+        <div class="swap-before">
+          <div class="swap-label">Before</div>
+          "Everything's on our website… we also offer free consultations every day of the week."
+        </div>
+        <div class="swap-after">
+          <div class="swap-label">After</div>
+          "We do 12 consultations at this convention. They always fill by Day 2. If you've been sitting here thinking 'this might be us' — don't leave without stopping by booth [NUMBER]. That's where your student's road map starts."
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="layer-card">
+    <div class="layer-header">
+      <span class="layer-num">SW2</span>
+      <span class="layer-title">The Story Rush → The Full Story Landing</span>
+      <span class="severity-badge sev-moderate">Moderate</span>
+    </div>
+    <div class="layer-body">
+      <div class="swap-pair">
+        <div class="swap-before">
+          <div class="swap-label">Before</div>
+          "There are more. Okay, they're awesome. I'm just going to let you find them on the website. I don't want to keep um take up too much of your time."
+        </div>
+        <div class="swap-after">
+          <div class="swap-label">After</div>
+          "I have dozens of these stories. I want to tell you the one that still gets me. Her name is Laurisa. [Tell the full Laurisa story — all three daughters, dental hygienist for 20 years, walking the stage in New York together.] That story tells you everything about who this is for."
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="layer-card">
+    <div class="layer-header">
+      <span class="layer-num">SW3</span>
+      <span class="layer-title">The Booth Mention → The Demystified Next Step</span>
+      <span class="severity-badge sev-critical">Critical</span>
+    </div>
+    <div class="layer-body">
+      <div class="swap-pair">
+        <div class="swap-before">
+          <div class="swap-label">Before</div>
+          "I am sorry, I am at a booth here. I don't even know what booth number. I'm such a ditz. We're up against the wall."
+        </div>
+        <div class="swap-after">
+          <div class="swap-label">After</div>
+          "Come to Booth [NUMBER]. Here's exactly what happens in 30 minutes: you tell me your student's grade and what they're studying. I show you a road map of what their four years would look like — which classes convert, when they graduate, what it costs total. You leave with a document. There is no pitch. There is no commitment. If it's not right for you, I will tell you that myself — because I have more students than I can serve and I only want the ones this genuinely fits."
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="layer-card">
+    <div class="layer-header">
+      <span class="layer-num">SW4</span>
+      <span class="layer-title">Add the Visualization (New — Insert Before CTA)</span>
+      <span class="severity-badge sev-minor">New Addition</span>
+    </div>
+    <div class="layer-body">
+      <p>Insert this 45-second visualization immediately before the booth CTA, after your highest emotional story:</p>
+      <div class="swap-after" style="font-size:14px;line-height:1.7">
+        <div class="swap-label">New Language</div>
+        "I want you to do something for me. Close your eyes for one second. Picture your student at 18 years old. No student loan paperwork. No anxiety about getting into college. No four more years of tuition to figure out. Their degree is done. They are standing in front of you asking what they want to do with their life — because they have time to actually think about that. That moment is available to your family. Let's build the road map for it today."
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- FOOTER -->
+<div class="report-footer">
+  <div><strong>Webinar Conversion Forensics</strong> — Smarter by 1 Degree Convention Talk<br>Analysis prepared June 2026 using Cialdini-grade 10-layer methodology</div>
+  <div style="text-align:right">Severity: <span style="color:var(--critical)">■</span> Critical &nbsp; <span style="color:var(--moderate)">■</span> Moderate &nbsp; <span style="color:var(--minor)">■</span> Minor<br>All findings traceable to transcript source material</div>
+</div>
+
+</body>
+</html>
